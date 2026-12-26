@@ -4,3 +4,7 @@ data/
 # IDE
 .idea/
 .vscode/
+
+# Local temporary files
+/TEMP.md
+/docker/yawcam-ai-temp/
