@@ -11,6 +11,10 @@ services:
       - ./data/videos:/root/yawcam-ai/videos # Replace ./data with storage path
       - ./data/.javacpp:/root/.javacpp       # Replace ./data with storage path
     runtime: nvidia
+    # Uncomment below to also use an Intel GPU (OpenVINO / VA-API / QSV) and/or Intel NPU alongside CUDA (amd64 only):
+    # devices:
+    #   - /dev/dri:/dev/dri     # Intel GPU
+    #   - /dev/accel:/dev/accel # Intel AI Boost NPU (only on hosts with an Intel NPU)
     environment:
       TZ: UTC # Set the timezone as needed, e.g. UTC or Europe/Stockholm
       NVIDIA_VISIBLE_DEVICES: "all"

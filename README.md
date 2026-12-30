@@ -19,9 +19,9 @@ Yawcam Ai can run in a Docker container. There are pre-built container images av
 docker-compose configuration files in this repo to get you started quickly.
 
 Images:
-- `yawcam/yawcam-ai` - Detection with CPU only.
-- `yawcam/yawcam-ai-cuda` - Detection with Nvidia GPU using CUDA.
-- `yawcam/yawcam-ai-full` - All models and CUDA libs included.
+- `yawcam/yawcam-ai` - Detection with CPU or Intel OpenVINO (GPU & NPU on `amd64`).
+- `yawcam/yawcam-ai-cuda` - Detection with Nvidia GPU (CUDA) and/or Intel OpenVINO (GPU & NPU on `amd64`).
+- `yawcam/yawcam-ai-full` - All models, CUDA libs, and Intel OpenVINO libs included.
 
 See [docker/README.md](docker/README.md) for more info on how to use the container images.
 

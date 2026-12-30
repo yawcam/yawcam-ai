@@ -10,5 +10,9 @@ services:
       - ./data/.yawcam-ai:/root/.yawcam-ai   # Replace ./data with storage path
       - ./data/videos:/root/yawcam-ai/videos # Replace ./data with storage path
       - ./data/.javacpp:/root/.javacpp       # Replace ./data with storage path
+    # Uncomment below to enable Intel GPU (OpenVINO / VA-API / QSV) and/or Intel AI Boost NPU (amd64 only):
+    # devices:
+    #   - /dev/dri:/dev/dri     # Intel GPU
+    #   - /dev/accel:/dev/accel # Intel AI Boost NPU (only on hosts with an Intel NPU)
     environment:
       TZ: UTC # Set the timezone as needed, e.g. UTC or Europe/Stockholm

@@ -4,25 +4,74 @@ FROM ubuntu:24.04
 # Define the argument that Docker Buildx passes automatically
 ARG TARGETARCH
 
-# Define the build argument with a default value of "latest"
-ARG YAWCAM_VERSION="latest"
-
 # Install necessary tools and dependencies
 # We also install ca-certificates to ensure SSL downloads work
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN DEBIAN_FRONTEND=noninteractive apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
     alsa-utils \
     ca-certificates \
     curl \
     libasound2-dev \
+    libgomp1 \
     libgtk2.0-0 \
     libpulse0 \
     libva-drm2 \
     libx11-6 \
     libxtst6 \
+    ocl-icd-libopencl1 \
     tzdata \
     unzip \
     v4l-utils \
     && rm -rf /var/lib/apt/lists/*
+
+# Intel driver build arguments (used on amd64 only)
+ARG INTEL_GPU_DRIVER="default"
+ARG NPU_DRIVER_RELEASE
+
+# Install Intel GPU (OpenCL, Level Zero, VA-API/QSV) and Intel NPU user-space drivers on amd64
+# Placed before downloading Yawcam Ai so Docker caches this layer across app releases
+RUN if [ "$TARGETARCH" = "amd64" ]; then \
+      set -e; \
+      if [ -z "$NPU_DRIVER_RELEASE" ]; then \
+        echo "Error: NPU_DRIVER_RELEASE build argument must be set." && exit 1; \
+      fi; \
+      DEBIAN_FRONTEND=noninteractive apt-get update; \
+      if [ "$INTEL_GPU_DRIVER" = "modern" ]; then \
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gnupg && \
+        curl -fsSL https://repositories.intel.com/gpu/intel-graphics.key | gpg --dearmor --output /usr/share/keyrings/intel-graphics.gpg && \
+        echo "deb [arch=amd64 signed-by=/usr/share/keyrings/intel-graphics.gpg] https://repositories.intel.com/gpu/ubuntu noble client" > /etc/apt/sources.list.d/intel-gpu-noble.list && \
+        DEBIAN_FRONTEND=noninteractive apt-get update && \
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          intel-media-va-driver \
+          intel-opencl-icd \
+          libmfx-gen1.2 \
+          libtbb12 \
+          libvpl2 \
+          libze-intel-gpu1 \
+          libze1; \
+      elif [ "$INTEL_GPU_DRIVER" = "default" ]; then \
+        DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          intel-media-va-driver \
+          intel-opencl-icd \
+          libmfx1 \
+          libmfx-gen1.2 \
+          libtbb12 \
+          libvpl2 \
+          libze1; \
+      else \
+        echo "Error: Unsupported INTEL_GPU_DRIVER: $INTEL_GPU_DRIVER (use 'default' or 'modern')" && exit 1; \
+      fi; \
+      mkdir -p /tmp/intel-npu && \
+      curl -fsSL -o /tmp/intel-npu.tar.gz "https://github.com/intel/linux-npu-driver/releases/download/${NPU_DRIVER_RELEASE}" && \
+      tar -xzf /tmp/intel-npu.tar.gz -C /tmp/intel-npu && \
+      DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        /tmp/intel-npu/intel-driver-compiler-npu_*.deb \
+        /tmp/intel-npu/intel-fw-npu_*.deb \
+        /tmp/intel-npu/intel-level-zero-npu_*.deb && \
+      rm -rf /tmp/intel-npu /tmp/intel-npu.tar.gz /var/lib/apt/lists/*; \
+    fi
+
+# Define the build argument with a default value of "latest"
+ARG YAWCAM_VERSION="latest"
 
 # Download the correct file based on architecture and version
 RUN echo "Building version $YAWCAM_VERSION for architecture: $TARGETARCH" && \
@@ -39,7 +88,7 @@ RUN echo "Building version $YAWCAM_VERSION for architecture: $TARGETARCH" && \
         echo "Unsupported architecture: $TARGETARCH" && exit 1; \
     fi && \
     # Download to /tmp and unzip \
-    curl -L -o /tmp/yawcam-ai.zip "$DOWNLOAD_URL" && \
+    curl -fsSL -o /tmp/yawcam-ai.zip "$DOWNLOAD_URL" && \
     unzip /tmp/yawcam-ai.zip -d /opt && \
     # Cleanup \
     rm -rf /tmp/yawcam-ai.zip && \
